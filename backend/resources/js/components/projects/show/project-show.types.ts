@@ -24,4 +24,28 @@ export type ProjectShowData = {
 export type ProjectShowProps = {
     project: ProjectShowData;
     tabs: { label: string; href: string; current: boolean }[];
+    headcountBatches: ProjectHeadcountBatchData[];
+};
+
+export type ProjectHeadcountBatchData = {
+    id: string;
+    name: string;
+    startedOn: string;
+    openingCount: number;
+    currentCount: number;
+    peakCount: number;
+    departureCount: number;
+    departureRate: number;
+    currentDay: number;
+    events: ProjectHeadcountEventData[];
+};
+
+export type ProjectHeadcountEventData = {
+    id: string;
+    reason: 'opening' | 'entry' | 'loss' | 'reform';
+    quantity: number;
+    headcountDelta: number;
+    occurredAt: string;
+    day: number;
+    note: string | null;
 };

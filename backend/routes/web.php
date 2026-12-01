@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\BatchController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HeadcountEntryController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\ProjectController;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +23,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::post('/projects', [ProjectController::class, 'store'])
             ->name('projects.store');
+
+        Route::post('/projects/{project}/batches', [BatchController::class, 'store'])
+            ->name('projects.batches.store');
+
+        Route::post(
+            '/projects/{project}/batches/{batch}/headcount-entries',
+            [HeadcountEntryController::class, 'store'],
+        )->scopeBindings()->name('projects.batches.headcount-entries.store');
 
         Route::get('/projects/{project}', [ProjectController::class, 'show'])
             ->name('projects.show');

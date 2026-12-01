@@ -1,7 +1,7 @@
 export interface StepLineEvent {
     day: number;
     qty: number;
-    kind: 'death' | 'sale';
+    kind: 'death' | 'sale' | 'entry' | 'loss' | 'reform';
 }
 
 export interface StepLineYTick {
@@ -15,6 +15,7 @@ interface StepLineChartProps {
     height?: number;
     start: number;
     events: StepLineEvent[];
+    currentDay?: number;
     projection?: { currentDay: number; planDay: number };
     saleTagLabel?: (qty: number) => string;
     yTicks: StepLineYTick[];
@@ -26,6 +27,7 @@ export function StepLineChart({
     height = 190,
     start,
     events,
+    currentDay,
     projection,
     saleTagLabel = (qty) => `vente ${qty}`,
     yTicks,
@@ -40,22 +42,31 @@ export function StepLineChart({
     const points: [number, number][] = [[0, current]];
     const deathMarks: { day: number; y: number }[] = [];
     const saleTags: { day: number; y: number; label: string }[] = [];
+    const entryMarks: { day: number; y: number }[] = [];
 
     sorted.forEach(({ day, qty, kind }) => {
         points.push([day, current]);
-        current -= qty;
+        current += kind === 'entry' ? qty : -qty;
         points.push([day, current]);
-        if (kind === 'death') {
+        if (kind === 'death' || kind === 'loss' || kind === 'reform') {
             deathMarks.push({ day, y: current + 1 });
-        } else {
+        } else if (kind === 'sale') {
             saleTags.push({ day, y: current + qty, label: saleTagLabel(qty) });
+        } else {
+            entryMarks.push({ day, y: current });
         }
     });
 
     let projectionLine: [number, number][] | null = null;
     let todayMark: { day: number; y: number } | null = null;
+    if (currentDay !== undefined) {
+        points.push([currentDay, current]);
+        todayMark = { day: currentDay, y: current };
+    }
     if (projection) {
-        points.push([projection.currentDay, current]);
+        if (currentDay === undefined) {
+            points.push([projection.currentDay, current]);
+        }
         projectionLine = [
             [projection.currentDay, current],
             [projection.planDay, current],
@@ -140,7 +151,7 @@ export function StepLineChart({
                     <span
                         key={i}
                         aria-hidden
-                        title={`Mort à J${m.day}`}
+                        title={`Sortie à J${m.day}`}
                         className="absolute size-2 rounded-full"
                         style={{
                             left: `calc(${xp(m.day)}% - 4px)`,
@@ -162,6 +173,20 @@ export function StepLineChart({
                     >
                         {t.label}
                     </span>
+                ))}
+                {entryMarks.map((m, i) => (
+                    <span
+                        key={i}
+                        aria-hidden
+                        title={`Entrée à J${m.day}`}
+                        className="absolute size-2 rounded-full"
+                        style={{
+                            left: `calc(${xp(m.day)}% - 4px)`,
+                            top: `calc(${yp(m.y)}% - 4px)`,
+                            background: 'var(--pos)',
+                            boxShadow: '0 0 0 2px var(--surface)',
+                        }}
+                    />
                 ))}
                 {projection && (
                     <span

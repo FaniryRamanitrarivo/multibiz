@@ -3,6 +3,8 @@
 namespace App\Domain\Project\Policies;
 
 use App\Domain\Identity\Models\User;
+use App\Domain\Project\Enums\ProjectModule;
+use App\Domain\Project\Enums\ProjectStatus;
 use App\Domain\Project\Models\Project;
 
 class ProjectPolicy
@@ -10,6 +12,14 @@ class ProjectPolicy
     public function view(User $user, Project $project): bool
     {
         return $user->organization_id === $project->organization_id;
+    }
+
+    public function recordHeadcount(User $user, Project $project): bool
+    {
+        return $user->organization_id === $project->organization_id
+            && $user->role?->canRecordEntries() === true
+            && $project->status === ProjectStatus::ACTIVE
+            && in_array(ProjectModule::ANIMALS->value, $project->modules, true);
     }
 
     /**

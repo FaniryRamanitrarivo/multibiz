@@ -1,52 +1,108 @@
+import { useState } from 'react';
+
 import { StepLineChart } from '@/components/charts/step-line-chart';
-import { projectHeadcountDemoData } from '@/components/projects/show/project-headcount-demo-data';
+import type {
+    ProjectHeadcountBatchData,
+    ProjectHeadcountEventData,
+} from '@/components/projects/show/project-show.types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { InfoNote } from '@/components/ui/info-note';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { StatTile } from '@/components/ui/stat-tile';
 
-function ProjectHeadcountContent() {
-    const { startingCount, currentDay, plannedSaleDay, events } =
-        projectHeadcountDemoData;
-    const currentCount = events.reduce(
-        (count, event) => count - event.qty,
-        startingCount,
+const REASON_LABELS: Record<ProjectHeadcountEventData['reason'], string> = {
+    opening: 'Effectif initial',
+    entry: 'Entrée',
+    loss: 'Perte',
+    reform: 'Réforme',
+};
+
+function formatDate(date: string): string {
+    return new Intl.DateTimeFormat('fr-FR', {
+        dateStyle: 'medium',
+        timeZone: 'UTC',
+    }).format(new Date(`${date}T00:00:00Z`));
+}
+
+function ProjectHeadcountContent({
+    batches,
+}: {
+    batches: ProjectHeadcountBatchData[];
+}) {
+    const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
+    const batch =
+        batches.find(({ id }) => id === selectedBatchId) ?? batches[0];
+
+    if (!batch) {
+        return (
+            <EmptyState
+                title="Aucun lot enregistré"
+                description="Créez un lot pour saisir son effectif initial et suivre ses entrées, pertes et réformes."
+            />
+        );
+    }
+
+    const chartEvents = batch.events
+        .filter((event) => event.reason !== 'opening')
+        .map((event) => ({
+            day: event.day,
+            qty: event.quantity,
+            kind: event.reason === 'entry' ? 'entry' : event.reason,
+        }));
+    const xMax = Math.max(56, batch.currentDay);
+    const yMax = Math.max(10, Math.ceil(batch.peakCount / 10) * 10);
+    const yTicks = [0, Math.round(yMax / 3), Math.round((yMax * 2) / 3), yMax];
+    const xTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) =>
+        Math.round(xMax * ratio),
     );
-    const lossCount = events
-        .filter((event) => event.kind === 'death')
-        .reduce((count, event) => count + event.qty, 0);
-    const lossRate =
-        startingCount === 0 ? 0 : (lossCount / startingCount) * 100;
-    const formatPercent = new Intl.NumberFormat('fr-FR', {
-        maximumFractionDigits: 1,
-    });
 
     return (
         <section
             aria-label="Suivi de l’effectif"
             className="flex flex-col gap-5"
         >
-            <InfoNote>
-                Les chiffres affichés sont des exemples de démonstration. Ils
-                seront reliés aux mouvements du projet dans une prochaine
-                étape.
-            </InfoNote>
+            <div className="flex flex-col gap-2 sm:max-w-xs">
+                <Label htmlFor="headcount-batch">Lot suivi</Label>
+                <Select
+                    value={batch.id}
+                    onValueChange={setSelectedBatchId}
+                >
+                    <SelectTrigger id="headcount-batch">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {batches.map((item) => (
+                            <SelectItem key={item.id} value={item.id}>
+                                {item.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
                 <StatTile
                     label="Effectif actuel"
-                    value={`${currentCount} animaux`}
-                    sub={`Jour ${currentDay}`}
+                    value={`${batch.currentCount} animaux`}
+                    sub={batch.name}
                 />
                 <StatTile
-                    label="Pertes"
-                    value={`${lossCount} animaux`}
-                    sub={`${formatPercent.format(lossRate)} % de l’effectif initial`}
+                    label="Sorties cumulées"
+                    value={`${batch.departureCount} animaux`}
+                    sub={`${batch.departureRate.toLocaleString('fr-FR')} % de l’effectif initial`}
                     variant="alert"
                 />
                 <StatTile
                     label="Effectif initial"
-                    value={`${startingCount} animaux`}
-                    sub="Au démarrage du suivi"
+                    value={`${batch.openingCount} animaux`}
+                    sub={`Depuis le ${formatDate(batch.startedOn)}`}
                 />
             </div>
 
@@ -57,22 +113,19 @@ function ProjectHeadcountContent() {
                             Évolution de l’effectif
                         </CardTitle>
                         <p className="m-0 text-sm leading-relaxed text-muted">
-                            Effectif restant et pertes enregistrées depuis le
-                            début du suivi.
+                            Effectif restant et sorties enregistrées depuis le
+                            début du lot.
                         </p>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-2">
                         <StepLineChart
-                            ariaLabel={`Effectif de démonstration : ${startingCount} animaux au départ, ${lossCount} pertes, ${currentCount} aujourd’hui`}
-                            domain={{ xMax: 56, yMax: 90 }}
+                            ariaLabel={`Effectif du lot ${batch.name} : ${batch.openingCount} animaux au départ et ${batch.currentCount} actuellement`}
+                            domain={{ xMax, yMax }}
                             height={220}
-                            start={startingCount}
-                            events={events}
-                            projection={{
-                                currentDay,
-                                planDay: plannedSaleDay,
-                            }}
-                            yTicks={[0, 30, 60, 90].map((value) => ({
+                            start={batch.openingCount}
+                            events={chartEvents}
+                            currentDay={batch.currentDay}
+                            yTicks={yTicks.map((value) => ({
                                 value,
                                 label: String(value),
                             }))}
@@ -81,14 +134,10 @@ function ProjectHeadcountContent() {
                             aria-hidden="true"
                             className="ml-[42px] flex justify-between text-[11px] text-muted"
                         >
-                            {[0, 14, 28, 42, 56].map((day) => (
+                            {xTicks.map((day) => (
                                 <span key={day}>J{day}</span>
                             ))}
                         </div>
-                        <p className="m-0 pt-2 text-xs text-muted">
-                            La ligne pointillée indique la vente prévue à J
-                            {plannedSaleDay}.
-                        </p>
                     </CardContent>
                 </Card>
 
@@ -99,36 +148,40 @@ function ProjectHeadcountContent() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        {events.length > 0 ? (
-                            <ul
-                                aria-label="Mouvements récents de l’effectif"
-                                className="m-0 flex list-none flex-col divide-y divide-border p-0"
-                            >
-                                {[...events].reverse().map((event) => (
-                                    <li
-                                        key={event.id}
-                                        className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
-                                    >
-                                        <div className="flex flex-col gap-1">
-                                            <span className="text-sm font-medium">
-                                                {event.description}
-                                            </span>
-                                            <span className="text-xs text-muted">
-                                                {event.dateLabel}
-                                            </span>
-                                        </div>
-                                        <span className="num shrink-0 text-sm font-semibold text-neg">
-                                            − {event.qty}{' '}
-                                            {event.qty === 1 ? 'animal' : 'animaux'}
+                        <ul
+                            aria-label="Mouvements récents de l’effectif"
+                            className="m-0 flex list-none flex-col divide-y divide-border p-0"
+                        >
+                            {[...batch.events].reverse().map((event) => (
+                                <li
+                                    key={event.id}
+                                    className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                                >
+                                    <div className="flex flex-col gap-1">
+                                        <span className="text-sm font-medium">
+                                            {event.note ||
+                                                REASON_LABELS[event.reason]}
                                         </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className="m-0 text-sm text-muted">
-                                Aucun mouvement d’effectif enregistré.
-                            </p>
-                        )}
+                                        <span className="text-xs text-muted">
+                                            {formatDate(event.occurredAt)}
+                                        </span>
+                                    </div>
+                                    <span
+                                        className={`num shrink-0 text-sm font-semibold ${
+                                            event.headcountDelta > 0
+                                                ? 'text-pos'
+                                                : 'text-neg'
+                                        }`}
+                                    >
+                                        {event.headcountDelta > 0 ? '+' : '−'}{' '}
+                                        {event.quantity}{' '}
+                                        {event.quantity === 1
+                                            ? 'animal'
+                                            : 'animaux'}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
                     </CardContent>
                 </Card>
             </div>

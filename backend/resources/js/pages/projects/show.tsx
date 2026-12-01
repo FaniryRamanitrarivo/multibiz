@@ -12,7 +12,11 @@ import {
 import { formatProjectMeta } from '@/components/projects/show/project-show-formatters';
 import type { ProjectShowProps } from '@/components/projects/show/project-show.types';
 
-export default function ProjectShow({ project, tabs }: ProjectShowProps) {
+export default function ProjectShow({
+    project,
+    tabs,
+    headcountBatches,
+}: ProjectShowProps) {
     const { url } = usePage();
     const sections = getProjectSections(project.template, project.modules);
     const activeSection = getActiveProjectSection(sections, url);
@@ -42,7 +46,7 @@ export default function ProjectShow({ project, tabs }: ProjectShowProps) {
                 {activeSection.id === 'overview' ? (
                     <ProjectOverviewContent project={project} />
                 ) : activeSection.id === 'animals' ? (
-                    <ProjectHeadcountContent />
+                    <ProjectHeadcountContent batches={headcountBatches} />
                 ) : (
                     <ProjectSectionPlaceholder section={activeSection} />
                 )}

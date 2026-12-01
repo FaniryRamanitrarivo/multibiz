@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Entry\Queries\GetProjectHeadcount;
 use App\Domain\Project\Actions\CreateProject;
 use App\Domain\Project\Data\ProjectData;
 use App\Domain\Project\Enums\ProjectColor;
@@ -23,7 +24,7 @@ class ProjectController extends Controller
         Gate::authorize('create', Project::class);
 
         $user = auth()->user();
-        
+
         $takenColors = Project::where('organization_id', $user->organization_id)
             ->get()
             ->map(fn (Project $project) => $project->graph_color->value)
@@ -49,7 +50,7 @@ class ProjectController extends Controller
         return redirect()->route('projects.show', $project);
     }
 
-    public function show(Project $project): Response
+    public function show(Project $project, GetProjectHeadcount $getProjectHeadcount): Response
     {
         Gate::authorize('view', $project);
 
@@ -58,6 +59,7 @@ class ProjectController extends Controller
         $goalType = $project->goal_type;
 
         return Inertia::render('projects/show', [
+            'headcountBatches' => $getProjectHeadcount->handle($project),
             'project' => [
                 'id' => $project->id,
                 'name' => $project->name,
