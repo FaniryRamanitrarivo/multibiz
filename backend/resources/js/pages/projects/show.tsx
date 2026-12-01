@@ -2,16 +2,14 @@ import { Head } from '@inertiajs/react';
 import {
     Bird,
     Boxes,
-    CalendarDays,
-    CircleDollarSign,
     ShoppingBag,
     Wallet,
     type LucideIcon,
 } from 'lucide-react';
 
 import { ProjectHeader } from '@/components/project-header';
+import { ProjectOverview } from '@/components/projects/show/project-overview';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { StatTile } from '@/components/ui/stat-tile';
 import { formatAmount, formatDate, goalUnitLabel } from '@/lib/utils';
 
 type ProjectTemplate = 'lots' | 'herd' | 'resale' | 'simple';
@@ -127,54 +125,14 @@ export default function ProjectShow({ project, tabs }: ProjectShowProps) {
                     tabs={tabs}
                 />
 
-                <section
-                    aria-label="Résumé du projet"
-                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-                >
-                    <StatTile
-                        label="Capital de départ"
-                        value={formatAmount(
-                            project.seedBudget,
-                            project.currency,
-                            project.currencyExponent,
-                        )}
-                        sub={`Depuis le ${formatDate(project.startedOn)}`}
-                    />
-                    <StatTile
-                        label="Résultat cumulé"
-                        value="—"
-                        sub="En attente des premiers flux"
-                    />
-                    <StatTile
-                        label="Capital récupéré"
-                        value="—"
-                        sub="Calculé à partir des flux enregistrés"
-                    />
-                </section>
+                <ProjectOverview
+                    seedBudget={project.seedBudget}
+                    goalTitle={`${project.goalTypeLabel} (${formatGoalTarget(project)})`}
+                    currency={project.currency}
+                    currencyExponent={project.currencyExponent}
+                />
 
                 <div className="grid gap-4 xl:grid-cols-2">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">
-                                Objectif principal
-                            </CardTitle>
-                            <p className="m-0 text-sm text-muted">
-                                {project.goalTypeLabel}
-                            </p>
-                        </CardHeader>
-                        <CardContent className="flex flex-wrap items-end justify-between gap-4">
-                            <p className="num m-0 text-2xl font-semibold">
-                                {formatGoalTarget(project)}
-                            </p>
-                            <div className="flex items-center gap-2 text-sm text-muted">
-                                <CalendarDays aria-hidden="true" size={16} />
-                                <span>
-                                    Échéance : {formatDate(project.goalDueOn)}
-                                </span>
-                            </div>
-                        </CardContent>
-                    </Card>
-
                     <Card>
                         <CardHeader>
                             <div className="flex items-center gap-2">
@@ -189,10 +147,6 @@ export default function ProjectShow({ project, tabs }: ProjectShowProps) {
                         </CardHeader>
                         <CardContent>
                             <div className="flex items-start gap-3 rounded-xl border border-border bg-bg p-4">
-                                <CircleDollarSign
-                                    aria-hidden="true"
-                                    className="mt-0.5 size-5 shrink-0 text-muted"
-                                />
                                 <div className="flex flex-col gap-1">
                                     <p className="m-0 text-sm font-medium">
                                         {trackingEnabled
