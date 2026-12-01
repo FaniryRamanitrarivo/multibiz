@@ -1,5 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 
+export type ProjectTemplate = 'lots' | 'herd' | 'resale' | 'simple';
+
 export type Option = { value: string; label: string };
 export type ModuleOption = Option & { description: string };
 

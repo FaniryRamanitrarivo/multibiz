@@ -1,4 +1,4 @@
-export type ProjectTemplate = 'lots' | 'herd' | 'resale' | 'simple';
+import type { ProjectTemplate } from '@/types/project';
 
 export type ProjectSectionId =
     | 'overview'
@@ -115,4 +115,46 @@ export function getProjectSections(
             return !requiredModule || enabledModules.includes(requiredModule);
         })
         .map((id) => SECTION_CATALOG[id]);
+}
+
+export function getActiveProjectSection(
+    sections: ProjectSection[],
+    url: string,
+): ProjectSection {
+    const query = url.split('?')[1]?.split('#')[0] ?? '';
+    const requestedId = new URLSearchParams(query).get('section');
+
+    return (
+        sections.find((section) => section.id === requestedId) ??
+        sections[0]
+    );
+}
+
+export function buildProjectSectionTabs(
+    sections: ProjectSection[],
+    baseHref: string,
+    activeSectionId: ProjectSectionId,
+): { label: string; href: string; current: boolean }[] {
+    const hashIndex = baseHref.indexOf('#');
+    const hrefWithoutHash =
+        hashIndex === -1 ? baseHref : baseHref.slice(0, hashIndex);
+    const hash = hashIndex === -1 ? '' : baseHref.slice(hashIndex);
+    const queryIndex = hrefWithoutHash.indexOf('?');
+    const basePath =
+        queryIndex === -1
+            ? hrefWithoutHash
+            : hrefWithoutHash.slice(0, queryIndex);
+    const query =
+        queryIndex === -1 ? '' : hrefWithoutHash.slice(queryIndex + 1);
+
+    return sections.map((section) => {
+        const params = new URLSearchParams(query);
+        params.set('section', section.id);
+
+        return {
+            label: section.label,
+            href: `${basePath}?${params.toString()}${hash}`,
+            current: section.id === activeSectionId,
+        };
+    });
 }
