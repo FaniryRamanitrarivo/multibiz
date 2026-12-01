@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 
 import { ProjectHeader } from '@/components/project-header';
+import { ProjectHeadcountContent } from '@/components/projects/show/project-headcount-content';
 import { ProjectOverviewContent } from '@/components/projects/show/project-overview-content';
 import { ProjectSectionPlaceholder } from '@/components/projects/show/project-section-placeholder';
 import {
@@ -40,6 +41,8 @@ export default function ProjectShow({ project, tabs }: ProjectShowProps) {
 
                 {activeSection.id === 'overview' ? (
                     <ProjectOverviewContent project={project} />
+                ) : activeSection.id === 'animals' ? (
+                    <ProjectHeadcountContent />
                 ) : (
                     <ProjectSectionPlaceholder section={activeSection} />
                 )}
