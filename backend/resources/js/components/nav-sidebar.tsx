@@ -3,6 +3,7 @@ import { Plus, Square, type LucideIcon } from 'lucide-react';
 
 import { ProjectDot } from '@/components/ui/project-avatar';
 import { cn } from '@/lib/utils';
+import projectRoutes from '@/routes/projects';
 
 export type NavItem = {
     label: string;
@@ -26,6 +27,11 @@ export type ActiveTimer = {
     onStop: () => void;
 };
 
+type SharedProject = {
+    id: string;
+    name: string;
+    graph_color: string;
+};
 
 function NavSidebar({
     navItems,
@@ -39,15 +45,16 @@ function NavSidebar({
     className?: string;
 }) {
 
-    const { projects } = usePage<ProjectNavItem>().props;  
-    const formatedProjects = projects.map(p => ({
-        name: p.name,
-        href: '#',
-        color: `var(--${p.graph_color})`,
+    const { projects } = usePage<{ projects: SharedProject[] }>().props;
+    const formattedProjects: ProjectNavItem[] = projects.map((project) => ({
+        name: project.name,
+        href: projectRoutes.show(project.id).url,
+        color: `var(--${project.graph_color})`,
+        current: false,
         recoveredLabel: '0 %',
         recoveredColor: 'var(--primary-text)',
     }));
-    console.log('projects', projects)
+
     return (
         <nav
             aria-label="Navigation principale"
@@ -103,7 +110,7 @@ function NavSidebar({
                         <Plus className="size-3" strokeWidth={2.4} />
                     </Link>
                 </div>
-                {formatedProjects.map((project) => (
+                {formattedProjects.map((project) => (
                     <Link
                         key={project.name}
                         href={project.href}
