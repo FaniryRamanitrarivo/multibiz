@@ -36,6 +36,7 @@ export type ProjectFormData = {
     goal_target: string;
     goal_due_on: string;
     modules: string[];
+    description: string;
 };
 
 export type ProjectFormUpdate = <Key extends keyof ProjectFormData>(

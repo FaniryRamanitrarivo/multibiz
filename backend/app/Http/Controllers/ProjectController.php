@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Entry\Queries\GetProjectHeadcount;
 use App\Domain\Project\Actions\CreateProject;
+use App\Domain\Project\Actions\UpdateProject;
 use App\Domain\Project\Data\ProjectData;
 use App\Domain\Project\Enums\ProjectColor;
 use App\Domain\Project\Enums\ProjectGoalType;
@@ -50,6 +51,18 @@ class ProjectController extends Controller
         return redirect()->route('projects.show', $project);
     }
 
+    public function update(Project $project, ProjectRequest $request, UpdateProject $updateProject): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+
+        $updatedProject = $updateProject->handle(
+            $project,
+            ProjectData::from($request->validated()),
+        );
+
+        return redirect()->route('projects.show', $updatedProject);
+    }
+
     public function show(Project $project, GetProjectHeadcount $getProjectHeadcount): Response
     {
         Gate::authorize('view', $project);
@@ -58,11 +71,19 @@ class ProjectController extends Controller
         $currency = $project->organization->currency->value;
         $goalType = $project->goal_type;
 
+        // Get taken colors for the color picker
+        $takenColors = Project::where('organization_id', $project->organization_id)
+            ->where('id', '!=', $project->id)
+            ->get()
+            ->map(fn (Project $p) => $p->graph_color->value)
+            ->all();
+
         return Inertia::render('projects/show', [
             'headcountBatches' => $getProjectHeadcount->handle($project),
             'project' => [
                 'id' => $project->id,
                 'name' => $project->name,
+                'description' => $project->description ?? '',
                 'color' => 'var(--'.$project->graph_color->value.')',
                 'status' => $project->status->value,
                 'statusLabel' => $project->status->label(),
@@ -94,6 +115,7 @@ class ProjectController extends Controller
                 'creator' => $project->creator
                     ? ['id' => $project->creator->id, 'name' => $project->creator->name]
                     : null,
+                'takenColors' => $takenColors,
             ],
             'tabs' => [[
                 'label' => 'Vue d’ensemble',

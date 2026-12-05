@@ -34,5 +34,6 @@ class ProjectData extends Data
 
         /** @var list<string> */
         public array $modules,
+        public ?string $description = null,
     ) {}
 }

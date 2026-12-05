@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string $organization_id
  * @property int|null $created_by
  * @property string $name
+ * @property string|null $description
  * @property ProjectTemplate $project_template
  * @property ProjectStatus $status
  * @property ProjectColor $graph_color
@@ -39,7 +40,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
  */
-#[Fillable(['name', 'project_template', 'graph_color', 'started_on', 'seed_budget', 'goal_type', 'goal_target', 'goal_due_on', 'modules'])]
+#[Fillable(['name', 'description', 'project_template', 'graph_color', 'started_on', 'seed_budget', 'goal_type', 'goal_target', 'goal_due_on', 'modules'])]
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
@@ -73,6 +74,7 @@ class Project extends Model
             'goal_due_on' => 'date',
             'modules' => 'array',
             'settings' => 'array',
+            'description' => 'string',
         ];
     }
 

@@ -59,6 +59,7 @@ export default function CreateProjectPage({
         goal_target: '',
         goal_due_on: '',
         modules: templates[0]?.defaultModules ?? [],
+        description: '',
     };
 
     const { data, setData, post, errors, processing } =

@@ -29,6 +29,7 @@ class CreateProject
             'goal_target' => $this->goalTargetInStorageUnits($data, $currency),
             'goal_due_on' => $data->goalDueOn,
             'modules' => $data->modules,
+            'description' => $data->description,
         ]);
 
         $project->created_by = $user->id;

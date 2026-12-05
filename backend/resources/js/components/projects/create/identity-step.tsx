@@ -3,6 +3,7 @@ import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { Textarea } from '@/components/ui/textarea';
 import { Option, ProjectFormData, ProjectFormErrors, ProjectFormUpdate } from '@/types/project';
 
 
@@ -42,6 +43,21 @@ export function IdentityStep({
                     }
                 />
                 <InputError message={errors.name} />
+            </div>
+
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <Label htmlFor="np-desc">Description</Label>
+                <Textarea
+                    id="np-desc"
+                    rows={2}
+                    className="rounded-[11px] p-3 text-[14px] resize-y"
+                    placeholder="Une phrase pour résumer le projet (facultatif)"
+                    value={data.description}
+                    onChange={(event) =>
+                        updateField('description', event.target.value)
+                    }
+                />
+                <InputError message={errors.description} />
             </div>
 
             <div className="flex flex-col gap-2 sm:col-span-2">

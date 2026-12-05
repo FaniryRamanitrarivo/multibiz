@@ -4,6 +4,7 @@ import { ProjectHeader } from '@/components/project-header';
 import { ProjectHeadcountContent } from '@/components/projects/show/project-headcount-content';
 import { ProjectOverviewContent } from '@/components/projects/show/project-overview-content';
 import { ProjectSectionPlaceholder } from '@/components/projects/show/project-section-placeholder';
+import { ProjectSettingsContent } from '@/components/projects/show/project-settings-content';
 import {
     buildProjectSectionTabs,
     getActiveProjectSection,
@@ -47,6 +48,11 @@ export default function ProjectShow({
                     <ProjectOverviewContent project={project} />
                 ) : activeSection.id === 'animals' ? (
                     <ProjectHeadcountContent batches={headcountBatches} />
+                ) : activeSection.id === 'settings' ? (
+                    <ProjectSettingsContent
+                        project={project}
+                        takenColors={project.takenColors ?? []}
+                    />
                 ) : (
                     <ProjectSectionPlaceholder section={activeSection} />
                 )}

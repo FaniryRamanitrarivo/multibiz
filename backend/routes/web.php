@@ -24,6 +24,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/projects', [ProjectController::class, 'store'])
             ->name('projects.store');
 
+        Route::put('/projects/{project}', [ProjectController::class, 'update'])
+            ->name('projects.update');
+
         Route::post('/projects/{project}/batches', [BatchController::class, 'store'])
             ->name('projects.batches.store');
 

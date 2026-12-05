@@ -30,4 +30,13 @@ class ProjectPolicy
     {
         return $user->role?->canManageProjects() ?? false;
     }
+
+    /**
+     * Only an owner or manager can update projects.
+     */
+    public function update(User $user, Project $project): bool
+    {
+        return $user->organization_id === $project->organization_id
+            && $user->role?->canManageProjects() === true;
+    }
 }

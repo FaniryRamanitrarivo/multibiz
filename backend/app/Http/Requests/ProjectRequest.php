@@ -41,8 +41,10 @@ class ProjectRequest extends FormRequest
                 'required',
                 Rule::enum(ProjectColor::class),
                 Rule::unique('projects', 'graph_color')
-                    ->where('organization_id', $this->user()?->organization_id),
-            ],
+                    ->where('organization_id', $this->user()?->organization_id)
+                    ->when($this->route('project'), function ($query, $project) {
+                        return $query->ignore($project->id);
+                    }),
             'started_on' => ['required', 'date'],
             'seed_budget' => ['required', 'numeric', 'min:0'],
             'goal_type' => ['required', Rule::enum(ProjectGoalType::class)],
@@ -50,6 +52,7 @@ class ProjectRequest extends FormRequest
             'goal_due_on' => ['required', 'date', 'after:started_on'],
             'modules' => ['present', 'array'],
             'modules.*' => [Rule::enum(ProjectModule::class)],
+            'description' => ['nullable', 'string', 'max:1000'],
         ];
     }
 }

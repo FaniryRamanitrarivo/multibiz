@@ -3,6 +3,7 @@ import type { ProjectTemplate } from '@/types/project';
 export type ProjectShowData = {
     id: string;
     name: string;
+    description?: string;
     color: string;
     status: 'active' | 'archived';
     statusLabel: string;
@@ -19,6 +20,7 @@ export type ProjectShowData = {
     currency: string;
     currencyExponent: number;
     creator: { id: number; name: string } | null;
+    takenColors?: string[];
 };
 
 export type ProjectShowProps = {
