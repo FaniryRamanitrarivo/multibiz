@@ -34,4 +34,9 @@ enum Role: string
             self::Entry => false,
         };
     }
+
+    public function isOwner(): bool
+    {
+        return $this === self::Owner;
+    }
 }

@@ -8,6 +8,7 @@ use App\Domain\Project\Enums\ProjectColor;
 use App\Domain\Project\Enums\ProjectGoalType;
 use App\Domain\Project\Enums\ProjectTemplate;
 use App\Domain\Project\Models\Project;
+use Illuminate\Http\RedirectResponse;
 
 function validProjectInput(array $overrides = []): array
 {
@@ -87,9 +88,13 @@ test('the same color can be used by different organizations', function () {
     Project::factory()->create(['graph_color' => ProjectColor::B1]);
     $user = User::factory()->forOrganization(null, Role::Owner)->create();
 
-    $this->actingAs($user)
+    $response = $this->actingAs($user)
         ->post(route('projects.store'), validProjectInput(['graph_color' => ProjectColor::B1->value]))
-        ->assertRedirect(route('projects.show', Project::sole()));
+        ->assertRedirect();
+
+    // Get the created project for this user's organization
+    $project = Project::where('organization_id', $user->organization_id)->first();
+    $response->assertRedirect(route('projects.show', $project));
 
     expect(Project::count())->toBe(2);
 });

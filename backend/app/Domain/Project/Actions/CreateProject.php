@@ -4,6 +4,7 @@ namespace App\Domain\Project\Actions;
 
 use App\Domain\Identity\Models\User;
 use App\Domain\Project\Data\ProjectData;
+use App\Domain\Project\Data\ProjectSettingsData;
 use App\Domain\Project\Models\Project;
 use App\Support\Money;
 
@@ -33,6 +34,12 @@ class CreateProject
         ]);
 
         $project->created_by = $user->id;
+
+        // Handle settings JSON column
+        if ($data->settings !== null) {
+            $project->settings = $this->buildSettings($data->settings);
+        }
+
         $project->save();
 
         return $project;
@@ -43,5 +50,43 @@ class CreateProject
         return $data->goalType->isMonetary()
             ? Money::fromMajorUnits($data->goalTarget, $currency)->amount
             : (int) round($data->goalTarget);
+    }
+
+    private function buildSettings(ProjectSettingsData $settings): array
+    {
+        $result = [];
+
+        if ($settings->profitableThreshold !== null) {
+            $result['profitable_threshold'] = $settings->profitableThreshold;
+        }
+        if ($settings->watchThreshold !== null) {
+            $result['watch_threshold'] = $settings->watchThreshold;
+        }
+        if ($settings->verdictFromBatches !== null) {
+            $result['verdict_from_batches'] = $settings->verdictFromBatches;
+        }
+        if (!empty($settings->calendarSteps)) {
+            $result['calendar_steps'] = $settings->calendarSteps;
+        }
+        if (!empty($settings->expenseCategories)) {
+            $result['expense_categories'] = $settings->expenseCategories;
+        }
+        if (!empty($settings->salesCategories)) {
+            $result['sales_categories'] = $settings->salesCategories;
+        }
+        if ($settings->unitLabel !== null) {
+            $result['unit_label'] = $settings->unitLabel;
+        }
+        if ($settings->cycleLabel !== null) {
+            $result['cycle_label'] = $settings->cycleLabel;
+        }
+        if ($settings->weightUnit !== null) {
+            $result['weight_unit'] = $settings->weightUnit;
+        }
+        if ($settings->recipeSummary !== null) {
+            $result['recipe_summary'] = $settings->recipeSummary;
+        }
+
+        return $result;
     }
 }

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Entry\Queries\GetProjectHeadcount;
+use App\Domain\Project\Actions\ArchiveProject;
 use App\Domain\Project\Actions\CreateProject;
+use App\Domain\Project\Actions\DeleteProject;
 use App\Domain\Project\Actions\UpdateProject;
 use App\Domain\Project\Data\ProjectData;
 use App\Domain\Project\Enums\ProjectColor;
@@ -43,24 +45,14 @@ class ProjectController extends Controller
 
     public function store(ProjectRequest $request, CreateProject $createProject): RedirectResponse
     {
+        $projectData = ProjectData::from($request->validated());
+        $projectData->settings = $request->getSettingsData();
         $project = $createProject->handle(
             $request->user(),
-            ProjectData::from($request->validated()),
+            $projectData,
         );
 
         return redirect()->route('projects.show', $project);
-    }
-
-    public function update(Project $project, ProjectRequest $request, UpdateProject $updateProject): RedirectResponse
-    {
-        Gate::authorize('update', $project);
-
-        $updatedProject = $updateProject->handle(
-            $project,
-            ProjectData::from($request->validated()),
-        );
-
-        return redirect()->route('projects.show', $updatedProject);
     }
 
     public function show(Project $project, GetProjectHeadcount $getProjectHeadcount): Response
@@ -77,6 +69,9 @@ class ProjectController extends Controller
             ->get()
             ->map(fn (Project $p) => $p->graph_color->value)
             ->all();
+
+        // Get settings from the JSON column (with defaults if null)
+        $settings = $project->settings ?? [];
 
         return Inertia::render('projects/show', [
             'headcountBatches' => $getProjectHeadcount->handle($project),
@@ -116,12 +111,56 @@ class ProjectController extends Controller
                     ? ['id' => $project->creator->id, 'name' => $project->creator->name]
                     : null,
                 'takenColors' => $takenColors,
+                // Settings from JSON column
+                'profitableThreshold' => $settings['profitable_threshold'] ?? 250000,
+                'watchThreshold' => $settings['watch_threshold'] ?? 8,
+                'verdictFromBatches' => $settings['verdict_from_batches'] ?? '2',
+                'calendarSteps' => $settings['calendar_steps'] ?? [],
+                'expenseCategories' => $settings['expense_categories'] ?? [],
+                'salesCategories' => $settings['sales_categories'] ?? [],
+                'unitLabel' => $settings['unit_label'] ?? '',
+                'cycleLabel' => $settings['cycle_label'] ?? '',
+                'weightUnit' => $settings['weight_unit'] ?? '',
+                'recipeSummary' => $settings['recipe_summary'] ?? '',
             ],
             'tabs' => [[
-                'label' => 'Vue d’ensemble',
+                'label' => 'Vue d\'ensemble',
                 'href' => route('projects.show', $project),
                 'current' => true,
             ]],
         ]);
+    }
+
+    public function update(ProjectRequest $request, UpdateProject $updateProject, Project $project): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+
+        $updatedProject = $updateProject->handle(
+            $project,
+            ProjectData::from($request->validated()),
+        );
+
+        return redirect()->route('projects.show', $updatedProject)
+            ->with('flash.success', 'Projet mis à jour.');
+    }
+
+    public function archive(ArchiveProject $archiveProject, Project $project): RedirectResponse
+    {
+        Gate::authorize('archive', $project);
+
+        $archivedProject = $archiveProject->handle($project);
+
+        return redirect()->route('dashboard')
+            ->with('flash.success', 'Projet archivé.');
+    }
+
+    public function destroy(DeleteProject $deleteProject, Project $project): RedirectResponse
+    {
+        Gate::authorize('delete', $project);
+
+        $deleteProject->handle($project);
+
+        return redirect()->route('dashboard')
+            ->with('flash.success', 'Projet supprimé.');
     }
 }

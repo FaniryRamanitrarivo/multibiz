@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Minus, Plus, X } from 'lucide-react';
+import { Minus, Plus, X, Calendar, Tag, Trash2, Download, Archive } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,10 +9,31 @@ import { DateInput } from '@/components/ui/date-input';
 import { Switch } from '@/components/ui/switch';
 import { NumberStepper } from '@/components/ui/number-stepper';
 import { cn } from '@/lib/utils';
+import { useForm, usePage } from '@inertiajs/react';
 import type { ProjectShowData } from '@/components/projects/show/project-show.types';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 
 type ProjectSettingsContentProps = {
-    project: ProjectShowData;
+    project: ProjectShowData & {
+        profitableThreshold?: number;
+        watchThreshold?: number;
+        verdictFromBatches?: string;
+        calendarSteps?: CalendarStep[];
+        expenseCategories?: CategoryItem[];
+        salesCategories?: CategoryItem[];
+        unitLabel?: string;
+        cycleLabel?: string;
+        weightUnit?: string;
+        recipeSummary?: string;
+    };
     takenColors: string[];
 };
 
@@ -64,25 +85,24 @@ type CategoryItem = {
     count: number;
 };
 
+function generateId(): string {
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
 function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContentProps) {
-    const [settings, setSettings] = React.useState<SettingsState>({
+    const { url } = usePage();
+    const projectUrl = `/projects/${project.id}`;
+
+    const form = useForm<Partial<SettingsState>>({
         name: project.name,
         startedOn: project.startedOn,
         graphColor: project.color.replace('var(--', '').replace(')', ''),
         projectTemplate: project.template,
         description: project.description ?? '',
-        profitableThreshold: 250000,
-        watchThreshold: 8,
-        verdictFromBatches: '2',
-        calendarSteps: [
-            { id: '1', day: 'J1', title: 'Vitamines et sucre dans l\'eau', subtitle: 'Vitamines · 1 sachet', isTask: true },
-            { id: '2', day: 'J7', title: 'Vaccin Newcastle', subtitle: 'Vaccin Newcastle · 1 flacon', isTask: true },
-            { id: '3', day: 'J14', title: 'Passage en provende croissance', subtitle: 'Provende croissance · 4 sacs prévus', isTask: true },
-            { id: '4', day: 'J21', title: 'Vaccin Gumboro', subtitle: 'Vaccin Gumboro · 1 flacon', isTask: true },
-            { id: '5', day: 'J27', title: 'Pesée de contrôle', subtitle: 'objectif 1,3 kg', isTask: true },
-            { id: '6', day: 'J35', title: 'Passage en provende finition', subtitle: 'Provende finition · 3 sacs prévus', isTask: true },
-            { id: '7', day: 'J45', title: 'Vente', subtitle: 'rappel 3 jours avant pour prévenir les clients', isTask: true },
-        ],
+        profitableThreshold: project.profitableThreshold ?? 250000,
+        watchThreshold: project.watchThreshold ?? 8,
+        verdictFromBatches: project.verdictFromBatches ?? '2',
+        calendarSteps: project.calendarSteps ?? [],
         modules: {
             lots: project.modules.includes('lots'),
             animals: project.modules.includes('animals'),
@@ -90,34 +110,279 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
             sales: project.modules.includes('sales'),
             stock: project.modules.includes('stock'),
         },
-        expenseCategories: [
-            { id: '1', name: 'Aliment', count: 64 },
-            { id: '2', name: 'Soins', count: 22 },
-            { id: '3', name: 'Poussins', count: 4 },
-            { id: '4', name: 'Litière', count: 8 },
-            { id: '5', name: 'Transport', count: 11 },
-            { id: '6', name: 'Électricité', count: 7 },
-        ],
-        salesCategories: [
-            { id: '7', name: 'Poulets vifs', count: 9 },
-            { id: '8', name: 'Poulets abattus', count: 3 },
-            { id: '9', name: 'Fientes', count: 2 },
-        ],
-        unitLabel: 'poulets',
-        cycleLabel: 'bande · 45 jours',
-        weightUnit: 'kg, moyenne de 10 sujets',
-        recipeSummary: '80 poussins · 9 lignes · ≈ 500 000 Ar',
+        expenseCategories: project.expenseCategories ?? [],
+        salesCategories: project.salesCategories ?? [],
+        unitLabel: project.unitLabel ?? '',
+        cycleLabel: project.cycleLabel ?? '',
+        weightUnit: project.weightUnit ?? '',
+        recipeSummary: project.recipeSummary ?? '',
     });
 
+    const [localSettings, setLocalSettings] = React.useState<SettingsState>({
+        name: project.name,
+        startedOn: project.startedOn,
+        graphColor: project.color.replace('var(--', '').replace(')', ''),
+        projectTemplate: project.template,
+        description: project.description ?? '',
+        profitableThreshold: project.profitableThreshold ?? 250000,
+        watchThreshold: project.watchThreshold ?? 8,
+        verdictFromBatches: project.verdictFromBatches ?? '2',
+        calendarSteps: project.calendarSteps ?? [],
+        modules: {
+            lots: project.modules.includes('lots'),
+            animals: project.modules.includes('animals'),
+            weight: project.modules.includes('weight'),
+            sales: project.modules.includes('sales'),
+            stock: project.modules.includes('stock'),
+        },
+        expenseCategories: project.expenseCategories ?? [],
+        salesCategories: project.salesCategories ?? [],
+        unitLabel: project.unitLabel ?? '',
+        cycleLabel: project.cycleLabel ?? '',
+        weightUnit: project.weightUnit ?? '',
+        recipeSummary: project.recipeSummary ?? '',
+    });
+
+    const [showCalendarModal, setShowCalendarModal] = React.useState<{ editing?: CalendarStep; index?: number } | null>(null);
+    const [calendarModalData, setCalendarModalData] = React.useState<{ day: string; title: string; subtitle: string; isTask: boolean }>({
+        day: '',
+        title: '',
+        subtitle: '',
+        isTask: false,
+    });
+    const [showExpenseCategoryModal, setShowExpenseCategoryModal] = React.useState<string | null>(null);
+    const [expenseCategoryName, setExpenseCategoryName] = React.useState('');
+    const [showSalesCategoryModal, setShowSalesCategoryModal] = React.useState<string | null>(null);
+    const [salesCategoryName, setSalesCategoryName] = React.useState('');
+
     const updateSetting = <K extends keyof SettingsState>(key: K, value: SettingsState[K]) => {
-        setSettings((prev) => ({ ...prev, [key]: value }));
+        setLocalSettings((prev) => ({ ...prev, [key]: value }));
+        // Also update the Inertia form for submission
+        form.setData(key, value as never);
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        form.put(projectUrl, {
+            onSuccess: () => {
+                // Success - page will reload with flash message
+            },
+            onError: (errors) => {
+                console.error('Validation errors:', errors);
+            },
+        });
     };
 
     const isColorTaken = (colorValue: string) =>
-        takenColors.includes(colorValue) && colorValue !== settings.graphColor;
+        takenColors.includes(colorValue) && colorValue !== localSettings.graphColor;
+
+    // Calendar step handlers
+    const openCalendarModal = (step?: CalendarStep, index?: number) => {
+        if (step) {
+            setCalendarModalData({ day: step.day, title: step.title, subtitle: step.subtitle, isTask: step.isTask });
+        } else {
+            const nextDay = localSettings.calendarSteps.length > 0
+                ? String(Math.max(...localSettings.calendarSteps.map(s => parseInt(s.day) || 0)) + 1)
+                : '1';
+            setCalendarModalData({ day: nextDay, title: '', subtitle: '', isTask: false });
+        }
+        setShowCalendarModal({ editing: step, index });
+    };
+
+    const saveCalendarStep = () => {
+        if (!calendarModalData.day || !calendarModalData.title) return;
+        const newStep: CalendarStep = {
+            id: showCalendarModal?.editing?.id ?? generateId(),
+            day: calendarModalData.day,
+            title: calendarModalData.title,
+            subtitle: calendarModalData.subtitle,
+            isTask: calendarModalData.isTask,
+        };
+        setLocalSettings((prev) => {
+            let newSteps: CalendarStep[];
+            if (showCalendarModal?.index !== undefined) {
+                newSteps = [...prev.calendarSteps];
+                newSteps[showCalendarModal.index] = newStep;
+            } else {
+                newSteps = [...prev.calendarSteps, newStep];
+            }
+            return { ...prev, calendarSteps: newSteps };
+        });
+        form.setData('calendarSteps', localSettings.calendarSteps.map((s, i) =>
+            showCalendarModal?.index !== undefined && i === showCalendarModal.index
+                ? newStep
+                : showCalendarModal?.editing
+                    ? s.id === showCalendarModal.editing.id
+                        ? newStep
+                        : s
+                    : s
+        ));
+        // Actually update form with new steps
+        setTimeout(() => {
+            const updatedSteps = showCalendarModal?.index !== undefined
+                ? localSettings.calendarSteps.map((s, i) => i === showCalendarModal.index ? newStep : s)
+                : [...localSettings.calendarSteps, newStep];
+            form.setData('calendarSteps', updatedSteps);
+        }, 0);
+        setShowCalendarModal(null);
+        setCalendarModalData({ day: '', title: '', subtitle: '', isTask: false });
+    };
+
+    const removeCalendarStep = (index: number) => {
+        setLocalSettings((prev) => ({
+            ...prev,
+            calendarSteps: prev.calendarSteps.filter((_, i) => i !== index),
+        }));
+        form.setData('calendarSteps', localSettings.calendarSteps.filter((_, i) => i !== index));
+    };
+
+    // Expense category handlers
+    const openExpenseCategoryModal = (editingId?: string) => {
+        if (editingId) {
+            const cat = localSettings.expenseCategories.find(c => c.id === editingId);
+            setExpenseCategoryName(cat?.name ?? '');
+        } else {
+            setExpenseCategoryName('');
+        }
+        setShowExpenseCategoryModal(editingId ?? null);
+    };
+
+    const saveExpenseCategory = () => {
+        if (!expenseCategoryName.trim()) return;
+        setLocalSettings((prev) => {
+            const newCat: CategoryItem = {
+                id: showExpenseCategoryModal ?? generateId(),
+                name: expenseCategoryName.trim(),
+                count: 0,
+            };
+            let newCategories: CategoryItem[];
+            if (showExpenseCategoryModal) {
+                newCategories = prev.expenseCategories.map(c =>
+                    c.id === showExpenseCategoryModal ? newCat : c
+                );
+            } else {
+                newCategories = [...prev.expenseCategories, newCat];
+            }
+            return { ...prev, expenseCategories: newCategories };
+        });
+        setTimeout(() => {
+            const updatedCats = showExpenseCategoryModal
+                ? localSettings.expenseCategories.map(c => c.id === showExpenseCategoryModal ? { id: showExpenseCategoryModal, name: expenseCategoryName.trim(), count: 0 } : c)
+                : [...localSettings.expenseCategories, { id: generateId(), name: expenseCategoryName.trim(), count: 0 }];
+            form.setData('expenseCategories', updatedCats);
+        }, 0);
+        setShowExpenseCategoryModal(null);
+        setExpenseCategoryName('');
+    };
+
+    const removeExpenseCategory = (id: string) => {
+        setLocalSettings((prev) => ({
+            ...prev,
+            expenseCategories: prev.expenseCategories.filter(c => c.id !== id),
+        }));
+        form.setData('expenseCategories', localSettings.expenseCategories.filter(c => c.id !== id));
+    };
+
+    // Sales category handlers
+    const openSalesCategoryModal = (editingId?: string) => {
+        if (editingId) {
+            const cat = localSettings.salesCategories.find(c => c.id === editingId);
+            setSalesCategoryName(cat?.name ?? '');
+        } else {
+            setSalesCategoryName('');
+        }
+        setShowSalesCategoryModal(editingId ?? null);
+    };
+
+    const saveSalesCategory = () => {
+        if (!salesCategoryName.trim()) return;
+        setLocalSettings((prev) => {
+            const newCat: CategoryItem = {
+                id: showSalesCategoryModal ?? generateId(),
+                name: salesCategoryName.trim(),
+                count: 0,
+            };
+            let newCategories: CategoryItem[];
+            if (showSalesCategoryModal) {
+                newCategories = prev.salesCategories.map(c =>
+                    c.id === showSalesCategoryModal ? newCat : c
+                );
+            } else {
+                newCategories = [...prev.salesCategories, newCat];
+            }
+            return { ...prev, salesCategories: newCategories };
+        });
+        setTimeout(() => {
+            const updatedCats = showSalesCategoryModal
+                ? localSettings.salesCategories.map(c => c.id === showSalesCategoryModal ? { id: showSalesCategoryModal, name: salesCategoryName.trim(), count: 0 } : c)
+                : [...localSettings.salesCategories, { id: generateId(), name: salesCategoryName.trim(), count: 0 }];
+            form.setData('salesCategories', updatedCats);
+        }, 0);
+        setShowSalesCategoryModal(null);
+        setSalesCategoryName('');
+    };
+
+    const removeSalesCategory = (id: string) => {
+        setLocalSettings((prev) => ({
+            ...prev,
+            salesCategories: prev.salesCategories.filter(c => c.id !== id),
+        }));
+        form.setData('salesCategories', localSettings.salesCategories.filter(c => c.id !== id));
+    };
+
+    // Module toggle handler - uses correct module key mapping
+    const toggleModule = (key: string, checked: boolean) => {
+        const moduleKeyMap: Record<string, keyof SettingsState['modules']> = {
+            'lots': 'lots',
+            'stock': 'stock',
+            'weight': 'weight',
+            'animals': 'animals',
+            'sales': 'sales',
+        };
+        const moduleKey = moduleKeyMap[key];
+        if (!moduleKey) return;
+        setLocalSettings((prev) => ({
+            ...prev,
+            modules: { ...prev.modules, [moduleKey]: checked },
+        }));
+        form.setData('modules', { ...localSettings.modules, [moduleKey]: checked });
+    };
+
+    const handleDangerAction = (action: 'export' | 'archive' | 'delete') => {
+        switch (action) {
+            case 'export':
+                // TODO: Implement export - for now just alert
+                alert('Export à implémenter');
+                break;
+            case 'archive':
+                if (confirm('Archiver ce projet ? Il disparaîtra des écrans mais l\'historique restera consultable.')) {
+                    form.put(`${projectUrl}/archive`, {
+                        onSuccess: () => {
+                            // Page will redirect to dashboard via flash message
+                        },
+                        onError: (errors) => {
+                            console.error('Archive error:', errors);
+                        },
+                    });
+                }
+                break;
+            case 'delete':
+                if (confirm('Supprimer définitivement ce projet ? Cette action est irréversible.')) {
+                    form.delete(projectUrl, {
+                        onSuccess: () => {
+                            // Page will redirect to dashboard via flash message
+                        },
+                        onError: (errors) => {
+                            console.error('Delete error:', errors);
+                        },
+                    });
+                }
+                break;
+        }
+    };
 
     return (
-        <div className="flex flex-col gap-5" style={{ minWidth: 0 }}>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5" style={{ minWidth: 0 }}>
             {/* Identité du projet */}
             <section aria-labelledby="r-id" className="rounded-2xl border border-border bg-surface shadow-[var(--shadow)] p-5 gap-4 flex flex-col">
                 <h2 id="r-id" className="m-0 text-[17px] font-semibold tracking-[-0.02em]">
@@ -130,7 +395,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                         </Label>
                         <Input
                             id="r-name"
-                            value={settings.name}
+                            value={localSettings.name}
                             onChange={(e) => updateSetting('name', e.target.value)}
                             className="h-11 text-[14.5px] font-semibold"
                         />
@@ -141,7 +406,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                         </Label>
                         <DateInput
                             id="r-start"
-                            value={settings.startedOn}
+                            value={localSettings.startedOn}
                             onChange={(e) => updateSetting('startedOn', e.target.value)}
                             className="h-11"
                         />
@@ -157,7 +422,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                                 key={color.value}
                                 type="button"
                                 role="radio"
-                                aria-checked={settings.graphColor === color.value}
+                                aria-checked={localSettings.graphColor === color.value}
                                 aria-label={isColorTaken(color.value)
                                     ? `${color.label}, prise`
                                     : color.label}
@@ -166,14 +431,14 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                                 className={cn(
                                     'flex size-10 items-center justify-center rounded-[11px] transition-all',
                                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
-                                    settings.graphColor === color.value
+                                    localSettings.graphColor === color.value
                                         ? 'ring-2 ring-primary'
                                         : isColorTaken(color.value)
                                         ? 'border border-border opacity-40 cursor-not-allowed'
                                         : 'border border-border hover:border-primary/50',
                                 )}
                                 style={{
-                                    boxShadow: settings.graphColor === color.value
+                                    boxShadow: localSettings.graphColor === color.value
                                         ? 'inset 0 0 0 2px var(--primary)'
                                         : undefined,
                                 }}
@@ -195,7 +460,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                             Changer de modèle garde tout l\'historique ; seuls les écrans et modules proposés changent.
                         </span>
                     </span>
-                    <Button variant="outline" size="sm" className="h-9">
+                    <Button variant="outline" size="sm" className="h-9" onClick={() => alert('Changement de modèle à implémenter')}>
                         Changer
                     </Button>
                 </div>
@@ -206,7 +471,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                     <textarea
                         id="r-desc"
                         rows={2}
-                        value={settings.description}
+                        value={localSettings.description}
                         onChange={(e) => updateSetting('description', e.target.value)}
                         className="border-border bg-bg text-text placeholder:text-muted rounded-xl border p-3 text-[14px] resize-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                     >
@@ -232,7 +497,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                         <span className="text-[12.5px] text-muted">En dessous, la bande est « à surveiller ».</span>
                     </span>
                     <NumberStepper
-                        value={settings.profitableThreshold}
+                        value={localSettings.profitableThreshold}
                         onChange={(v) => updateSetting('profitableThreshold', v)}
                         min={0}
                         step={10000}
@@ -247,7 +512,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                         <span className="text-[12.5px] text-muted">Même rentable, une bande qui perd trop d\'animaux est signalée.</span>
                     </span>
                     <NumberStepper
-                        value={settings.watchThreshold}
+                        value={localSettings.watchThreshold}
                         onChange={(v) => updateSetting('watchThreshold', v)}
                         min={0}
                         max={100}
@@ -269,12 +534,12 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                                 key={threshold.value}
                                 type="button"
                                 role="radio"
-                                aria-checked={settings.verdictFromBatches === threshold.value}
+                                aria-checked={localSettings.verdictFromBatches === threshold.value}
                                 onClick={() => updateSetting('verdictFromBatches', threshold.value)}
                                 className={cn(
                                     'flex h-8 items-center justify-center rounded-lg px-3 text-[13px] font-semibold transition-all',
                                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
-                                    settings.verdictFromBatches === threshold.value
+                                    localSettings.verdictFromBatches === threshold.value
                                         ? 'bg-surface text-text shadow-[var(--shadow)]'
                                         : 'text-muted hover:text-text',
                                 )}
@@ -335,11 +600,11 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                         </span>
                     </div>
                     <span className="font-mono text-[12px] text-muted">
-                        {settings.calendarSteps.filter((s) => s.isTask).length} tâches auto sur {settings.calendarSteps.length}
+                        {localSettings.calendarSteps.filter((s) => s.isTask).length} tâches auto sur {localSettings.calendarSteps.length}
                     </span>
                 </div>
 
-                {settings.calendarSteps.map((step, index) => (
+                {localSettings.calendarSteps.map((step, index) => (
                     <div
                         key={step.id}
                         className="flex items-center gap-3.5 py-2.5 border-t border-border"
@@ -355,21 +620,35 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                         <Switch
                             checked={step.isTask}
                             onCheckedChange={(checked) => {
-                                setSettings((prev) => ({
+                                setLocalSettings((prev) => ({
                                     ...prev,
                                     calendarSteps: prev.calendarSteps.map((s, i) =>
                                         i === index ? { ...s, isTask: checked } : s
                                     ),
                                 }));
+                                // Update form for submission
+                                const newSteps = [...localSettings.calendarSteps];
+                                newSteps[index] = { ...newSteps[index], isTask: checked };
+                                form.setData('calendarSteps', newSteps);
                             }}
                             aria-label={`Créer une tâche : ${step.title}`}
                         />
+                        <button
+                            type="button"
+                            onClick={() => openCalendarModal(step, index)}
+                            className="flex size-7 items-center justify-center rounded-lg text-muted hover:text-text hover:bg-surface2"
+                            aria-label={`Modifier ${step.title}`}
+                        >
+                            <Calendar className="size-4" />
+                        </button>
                     </div>
                 ))}
 
                 <Button
                     variant="ghost"
                     className="mt-1.5 h-10 rounded-xl border-2 border-dashed border-c3 text-primary-text font-semibold"
+                    type="button"
+                    onClick={() => openCalendarModal()}
                 >
                     + Ajouter une étape
                 </Button>
@@ -382,7 +661,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                         Modules
                     </h2>
                     <span className="font-mono text-[12px] text-muted">
-                        {Object.values(settings.modules).filter(Boolean).length} actif{Object.values(settings.modules).filter(Boolean).length > 1 ? 's' : ''}
+                        {Object.values(localSettings.modules).filter(Boolean).length} actif{Object.values(localSettings.modules).filter(Boolean).length > 1 ? 's' : ''}
                     </span>
                 </div>
 
@@ -398,19 +677,19 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                     let isEnabled = false;
                     switch (module.key) {
                         case 'lots':
-                            isEnabled = settings.modules.lots;
+                            isEnabled = localSettings.modules.lots;
                             break;
                         case 'stock':
-                            isEnabled = settings.modules.stock;
+                            isEnabled = localSettings.modules.stock;
                             break;
                         case 'weight':
-                            isEnabled = settings.modules.weight;
+                            isEnabled = localSettings.modules.weight;
                             break;
                         case 'animals':
-                            isEnabled = settings.modules.animals;
+                            isEnabled = localSettings.modules.animals;
                             break;
                         case 'sales':
-                            isEnabled = settings.modules.sales;
+                            isEnabled = localSettings.modules.sales;
                             break;
                         case 'animals_continuous':
                             isEnabled = false; // Not in current modules
@@ -432,7 +711,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                             <Switch
                                 checked={isEnabled}
                                 onCheckedChange={(checked) => {
-                                    setSettings((prev) => {
+                                    setLocalSettings((prev) => {
                                         const newModules = { ...prev.modules };
                                         switch (module.key) {
                                             case 'lots':
@@ -453,6 +732,8 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                                         }
                                         return { ...prev, modules: newModules };
                                     });
+                                    // Update form for submission
+                                    form.setData('modules', { ...localSettings.modules, [module.key]: checked });
                                 }}
                                 aria-label={module.label}
                             />
@@ -470,7 +751,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                 <div className="flex flex-col gap-2">
                     <span className="font-mono text-[11.5px] text-muted">// dépenses</span>
                     <div className="flex flex-wrap gap-2">
-                        {settings.expenseCategories.map((cat) => (
+                        {localSettings.expenseCategories.map((cat: CategoryItem) => (
                             <span
                                 key={cat.id}
                                 className="flex items-center gap-1.5 h-7 rounded-lg border border-border px-2 text-[13px]"
@@ -479,6 +760,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                                 <span className="font-mono text-[11px] text-muted">{cat.count}</span>
                                 <button
                                     type="button"
+                                    onClick={() => removeExpenseCategory(cat.id)}
                                     aria-label={`Retirer ${cat.name}`}
                                     className="flex size-4 items-center justify-center rounded-[5px] text-muted hover:text-text hover:bg-surface2"
                                 >
@@ -486,7 +768,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                                 </button>
                             </span>
                         ))}
-                        <Button variant="ghost" size="sm" className="h-7 border-dashed border-c3 text-primary-text font-semibold">
+                        <Button variant="ghost" size="sm" className="h-7 border-dashed border-c3 text-primary-text font-semibold" onClick={() => openExpenseCategoryModal()}>
                             + Ajouter
                         </Button>
                     </div>
@@ -495,7 +777,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                 <div className="flex flex-col gap-2">
                     <span className="font-mono text-[11.5px] text-muted">// ventes</span>
                     <div className="flex flex-wrap gap-2">
-                        {settings.salesCategories.map((cat) => (
+                        {localSettings.salesCategories.map((cat: CategoryItem) => (
                             <span
                                 key={cat.id}
                                 className="flex items-center gap-1.5 h-7 rounded-lg border border-border px-2 text-[13px]"
@@ -504,6 +786,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                                 <span className="font-mono text-[11px] text-muted">{cat.count}</span>
                                 <button
                                     type="button"
+                                    onClick={() => removeSalesCategory(cat.id)}
                                     aria-label={`Retirer ${cat.name}`}
                                     className="flex size-4 items-center justify-center rounded-[5px] text-muted hover:text-text hover:bg-surface2"
                                 >
@@ -511,7 +794,7 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                                 </button>
                             </span>
                         ))}
-                        <Button variant="ghost" size="sm" className="h-7 border-dashed border-c3 text-primary-text font-semibold">
+                        <Button variant="ghost" size="sm" className="h-7 border-dashed border-c3 text-primary-text font-semibold" onClick={() => openSalesCategoryModal()}>
                             + Ajouter
                         </Button>
                     </div>
@@ -529,19 +812,19 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                 </h2>
                 <div className="flex justify-between gap-2.5 py-2.5 border-t border-border text-[13.5px]">
                     <span className="text-muted">On compte des</span>
-                    <span className="font-semibold">{settings.unitLabel}</span>
+                    <span className="font-semibold">{localSettings.unitLabel}</span>
                 </div>
                 <div className="flex justify-between gap-2.5 py-2.5 border-t border-border text-[13.5px]">
                     <span className="text-muted">Un cycle s\'appelle</span>
-                    <span className="font-semibold">{settings.cycleLabel}</span>
+                    <span className="font-semibold">{localSettings.cycleLabel}</span>
                 </div>
                 <div className="flex justify-between gap-2.5 py-2.5 border-t border-border text-[13.5px]">
                     <span className="text-muted">Pesées en</span>
-                    <span className="font-semibold">{settings.weightUnit}</span>
+                    <span className="font-semibold">{localSettings.weightUnit}</span>
                 </div>
                 <div className="flex justify-between gap-2.5 py-2.5 border-t border-border text-[13.5px]">
                     <span className="text-muted">Recette type</span>
-                    <span className="font-semibold">{settings.recipeSummary}</span>
+                    <span className="font-semibold">{localSettings.recipeSummary}</span>
                 </div>
                 <a
                     href="#"
@@ -556,20 +839,146 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                 <h2 id="r-danger" className="m-0 text-[16px] font-semibold tracking-[-0.02em] text-neg">
                     Zone sensible
                 </h2>
-                <Button variant="outline" className="h-10">
+                <Button variant="outline" className="h-10" onClick={() => handleDangerAction('export')}>
                     Exporter le projet (Excel)
                 </Button>
-                <Button variant="outline" className="h-10">
+                <Button variant="outline" className="h-10" onClick={() => handleDangerAction('archive')}>
                     Archiver le projet
                 </Button>
-                <Button variant="destructive" className="h-10 border-neg text-neg hover:bg-neg-soft">
+                <Button variant="destructive" className="h-10 border-neg text-neg hover:bg-neg-soft" onClick={() => handleDangerAction('delete')}>
                     Supprimer le projet
                 </Button>
                 <span className="text-[12.5px] leading-relaxed text-muted">
                     Supprimer efface 4 bandes et 312 flux. Préférez archiver : le projet disparaît des écrans mais son historique reste consultable.
                 </span>
             </section>
-        </div>
+
+            {/* Calendar step modal */}
+            <Dialog open={showCalendarModal !== null} onOpenChange={() => setShowCalendarModal(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>
+                            {showCalendarModal?.editing ? 'Modifier l\'étape' : 'Ajouter une étape'}
+                        </DialogTitle>
+                        <DialogDescription>
+                            Jour, titre et sous-titre. Cocher « tâche » crée une tâche auto à chaque nouvelle bande.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-4 px-5 py-4">
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="cal-day">Jour</Label>
+                            <Input
+                                id="cal-day"
+                                type="number"
+                                min={1}
+                                max={365}
+                                value={calendarModalData.day}
+                                onChange={(e) => setCalendarModalData((prev) => ({ ...prev, day: e.target.value }))}
+                            />
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="cal-title">Titre</Label>
+                            <Input
+                                id="cal-title"
+                                value={calendarModalData.title}
+                                onChange={(e) => setCalendarModalData((prev) => ({ ...prev, title: e.target.value }))}
+                                placeholder="ex. Arrivée des poussins"
+                            />
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="cal-subtitle">Sous-titre</Label>
+                            <Input
+                                id="cal-subtitle"
+                                value={calendarModalData.subtitle}
+                                onChange={(e) => setCalendarModalData((prev) => ({ ...prev, subtitle: e.target.value }))}
+                                placeholder="ex. Livraison au poulailler"
+                            />
+                        </div>
+                        <label className="flex items-center gap-2.5 text-sm">
+                            <Switch
+                                checked={calendarModalData.isTask}
+                                onCheckedChange={(checked) => setCalendarModalData((prev) => ({ ...prev, isTask: checked }))}
+                            />
+                            Tâche auto
+                        </label>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setShowCalendarModal(null)}>
+                            Annuler
+                        </Button>
+                        <Button onClick={saveCalendarStep}>
+                            {showCalendarModal?.editing ? 'Enregistrer' : 'Ajouter'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Expense category modal */}
+            <Dialog open={showExpenseCategoryModal !== null} onOpenChange={() => setShowExpenseCategoryModal(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>
+                            {showExpenseCategoryModal ? 'Modifier la catégorie' : 'Ajouter une catégorie de dépenses'}
+                        </DialogTitle>
+                        <DialogDescription>
+                            Nom de la catégorie pour classer vos dépenses.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-4 px-5 py-4">
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="expense-cat-name">Nom</Label>
+                            <Input
+                                id="expense-cat-name"
+                                value={expenseCategoryName}
+                                onChange={(e) => setExpenseCategoryName(e.target.value)}
+                                placeholder="ex. Alimentation"
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => { setShowExpenseCategoryModal(null); setExpenseCategoryName(''); }}>
+                            Annuler
+                        </Button>
+                        <Button onClick={saveExpenseCategory}>
+                            {showExpenseCategoryModal ? 'Enregistrer' : 'Ajouter'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Sales category modal */}
+            <Dialog open={showSalesCategoryModal !== null} onOpenChange={() => setShowSalesCategoryModal(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>
+                            {showSalesCategoryModal ? 'Modifier la catégorie' : 'Ajouter une catégorie de ventes'}
+                        </DialogTitle>
+                        <DialogDescription>
+                            Nom de la catégorie pour classer vos ventes.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-4 px-5 py-4">
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="sales-cat-name">Nom</Label>
+                            <Input
+                                id="sales-cat-name"
+                                value={salesCategoryName}
+                                onChange={(e) => setSalesCategoryName(e.target.value)}
+                                placeholder="ex. Vente directe"
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => { setShowSalesCategoryModal(null); setSalesCategoryName(''); }}>
+                            Annuler
+                        </Button>
+                        <Button onClick={saveSalesCategory}>
+                            {showSalesCategoryModal ? 'Enregistrer' : 'Ajouter'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </form>
     );
 }
 

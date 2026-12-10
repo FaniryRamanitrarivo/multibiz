@@ -27,6 +27,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/projects/{project}', [ProjectController::class, 'update'])
             ->name('projects.update');
 
+        Route::put('/projects/{project}/archive', [ProjectController::class, 'archive'])
+            ->name('projects.archive');
+
+        Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])
+            ->name('projects.destroy');
+
         Route::post('/projects/{project}/batches', [BatchController::class, 'store'])
             ->name('projects.batches.store');
 

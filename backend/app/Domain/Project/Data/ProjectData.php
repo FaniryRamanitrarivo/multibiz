@@ -5,6 +5,7 @@ namespace App\Domain\Project\Data;
 use App\Domain\Project\Enums\ProjectColor;
 use App\Domain\Project\Enums\ProjectGoalType;
 use App\Domain\Project\Enums\ProjectTemplate;
+use App\Domain\Project\Data\ProjectSettingsData;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
@@ -35,5 +36,8 @@ class ProjectData extends Data
         /** @var list<string> */
         public array $modules,
         public ?string $description = null,
+
+        /** Settings stored in the JSON column */
+        public ?ProjectSettingsData $settings = null,
     ) {}
 }

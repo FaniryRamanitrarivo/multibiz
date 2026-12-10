@@ -39,4 +39,22 @@ class ProjectPolicy
         return $user->organization_id === $project->organization_id
             && $user->role?->canManageProjects() === true;
     }
+
+    /**
+     * Only an owner or manager can archive projects.
+     */
+    public function archive(User $user, Project $project): bool
+    {
+        return $user->organization_id === $project->organization_id
+            && $user->role?->canManageProjects() === true;
+    }
+
+    /**
+     * Only an owner can delete projects permanently.
+     */
+    public function delete(User $user, Project $project): bool
+    {
+        return $user->organization_id === $project->organization_id
+            && $user->role?->isOwner() === true;
+    }
 }
