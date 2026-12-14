@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\Project\Data\ProjectSettingsData;
 use App\Domain\Project\Enums\ProjectColor;
 use App\Domain\Project\Enums\ProjectGoalType;
 use App\Domain\Project\Enums\ProjectModule;
@@ -18,6 +19,10 @@ class ProjectRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        if ($project = $this->route('project')) {
+            return $this->user()?->can('update', $project) ?? false;
+        }
+
         return $this->user()?->can('create', Project::class) ?? false;
     }
 
@@ -82,19 +87,33 @@ class ProjectRequest extends FormRequest
     /**
      * Get the settings data as a ProjectSettingsData object.
      */
-    public function getSettingsData(): \App\Domain\Project\Data\ProjectSettingsData
+    public function getSettingsData(): ProjectSettingsData
     {
-        return new \App\Domain\Project\Data\ProjectSettingsData(
-            profitableThreshold: $this->integer('profitable_threshold'),
-            watchThreshold: $this->integer('watch_threshold'),
-            verdictFromBatches: $this->integer('verdict_from_batches'),
-            calendarSteps: $this->array('calendar_steps') ?? [],
-            expenseCategories: $this->array('expense_categories') ?? [],
-            salesCategories: $this->array('sales_categories') ?? [],
-            unitLabel: $this->string('unit_label'),
-            cycleLabel: $this->string('cycle_label'),
-            weightUnit: $this->string('weight_unit'),
-            recipeSummary: $this->string('recipe_summary'),
+        $validated = $this->validated();
+
+        return new ProjectSettingsData(
+            profitableThreshold: array_key_exists('profitable_threshold', $validated)
+                ? ($validated['profitable_threshold'] !== null ? (int) $validated['profitable_threshold'] : null)
+                : null,
+            watchThreshold: array_key_exists('watch_threshold', $validated)
+                ? ($validated['watch_threshold'] !== null ? (int) $validated['watch_threshold'] : null)
+                : null,
+            verdictFromBatches: array_key_exists('verdict_from_batches', $validated)
+                ? ($validated['verdict_from_batches'] !== null ? (int) $validated['verdict_from_batches'] : null)
+                : null,
+            calendarSteps: array_key_exists('calendar_steps', $validated)
+                ? $validated['calendar_steps']
+                : null,
+            expenseCategories: array_key_exists('expense_categories', $validated)
+                ? $validated['expense_categories']
+                : null,
+            salesCategories: array_key_exists('sales_categories', $validated)
+                ? $validated['sales_categories']
+                : null,
+            unitLabel: array_key_exists('unit_label', $validated) ? $validated['unit_label'] : null,
+            cycleLabel: array_key_exists('cycle_label', $validated) ? $validated['cycle_label'] : null,
+            weightUnit: array_key_exists('weight_unit', $validated) ? $validated['weight_unit'] : null,
+            recipeSummary: array_key_exists('recipe_summary', $validated) ? $validated['recipe_summary'] : null,
         );
     }
 }

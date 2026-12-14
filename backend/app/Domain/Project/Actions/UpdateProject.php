@@ -2,9 +2,9 @@
 
 namespace App\Domain\Project\Actions;
 
-use App\Domain\Project\Models\Project;
 use App\Domain\Project\Data\ProjectData;
 use App\Domain\Project\Data\ProjectSettingsData;
+use App\Domain\Project\Models\Project;
 use App\Support\Money;
 
 class UpdateProject
@@ -48,13 +48,13 @@ class UpdateProject
         if ($newSettings->verdictFromBatches !== null) {
             $settings['verdict_from_batches'] = $newSettings->verdictFromBatches;
         }
-        if (!empty($newSettings->calendarSteps)) {
+        if ($newSettings->calendarSteps !== null) {
             $settings['calendar_steps'] = $newSettings->calendarSteps;
         }
-        if (!empty($newSettings->expenseCategories)) {
+        if ($newSettings->expenseCategories !== null) {
             $settings['expense_categories'] = $newSettings->expenseCategories;
         }
-        if (!empty($newSettings->salesCategories)) {
+        if ($newSettings->salesCategories !== null) {
             $settings['sales_categories'] = $newSettings->salesCategories;
         }
         if ($newSettings->unitLabel !== null) {

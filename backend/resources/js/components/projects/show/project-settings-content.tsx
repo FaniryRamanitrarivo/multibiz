@@ -163,10 +163,43 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        form.transform((data) => {
+            const enabledModules = Object.entries(data.modules ?? {})
+                .filter(([, enabled]) => enabled)
+                .map(([module]) => module);
+
+            return {
+                name: data.name,
+                project_template: project.template,
+                graph_color: data.graphColor,
+                started_on: data.startedOn,
+                seed_budget: project.seedBudget,
+                goal_type: project.goalType,
+                goal_target: project.goalTarget,
+                goal_due_on: project.goalDueOn,
+                modules: enabledModules,
+                description: data.description,
+                profitable_threshold: data.profitableThreshold,
+                watch_threshold: data.watchThreshold,
+                verdict_from_batches: data.verdictFromBatches
+                    ? Number(data.verdictFromBatches)
+                    : null,
+                calendar_steps: (data.calendarSteps ?? []).map((step) => ({
+                    id: step.id,
+                    day: step.day,
+                    title: step.title,
+                    subtitle: step.subtitle,
+                    is_task: step.isTask,
+                })),
+                expense_categories: data.expenseCategories ?? [],
+                sales_categories: data.salesCategories ?? [],
+                unit_label: data.unitLabel,
+                cycle_label: data.cycleLabel,
+                weight_unit: data.weightUnit,
+                recipe_summary: data.recipeSummary,
+            };
+        });
         form.put(projectUrl, {
-            onSuccess: () => {
-                // Success - page will reload with flash message
-            },
             onError: (errors) => {
                 console.error('Validation errors:', errors);
             },
@@ -852,6 +885,13 @@ function ProjectSettingsContent({ project, takenColors }: ProjectSettingsContent
                     Supprimer efface 4 bandes et 312 flux. Préférez archiver : le projet disparaît des écrans mais son historique reste consultable.
                 </span>
             </section>
+
+            {/* Enregistrer */}
+            <div className="flex justify-end pt-4 border-t border-border">
+                <Button type="submit" className="h-11 px-6" disabled={form.processing}>
+                    {form.processing ? 'Enregistrement…' : 'Enregistrer les modifications'}
+                </Button>
+            </div>
 
             {/* Calendar step modal */}
             <Dialog open={showCalendarModal !== null} onOpenChange={() => setShowCalendarModal(null)}>

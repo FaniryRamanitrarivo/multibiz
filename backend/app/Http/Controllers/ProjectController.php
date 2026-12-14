@@ -135,13 +135,17 @@ class ProjectController extends Controller
     {
         Gate::authorize('update', $project);
 
-        $updatedProject = $updateProject->handle(
+        $projectData = ProjectData::from($request->validated());
+        $projectData->settings = $request->getSettingsData();
+        $updateProject->handle(
             $project,
-            ProjectData::from($request->validated()),
+            $projectData,
         );
 
-        return redirect()->route('projects.show', $updatedProject)
-            ->with('flash.success', 'Projet mis à jour.');
+        return Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Projet mis à jour.',
+        ])->back();
     }
 
     public function archive(ArchiveProject $archiveProject, Project $project): RedirectResponse

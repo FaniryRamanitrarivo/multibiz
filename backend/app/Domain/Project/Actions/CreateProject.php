@@ -65,13 +65,13 @@ class CreateProject
         if ($settings->verdictFromBatches !== null) {
             $result['verdict_from_batches'] = $settings->verdictFromBatches;
         }
-        if (!empty($settings->calendarSteps)) {
+        if ($settings->calendarSteps !== null && $settings->calendarSteps !== []) {
             $result['calendar_steps'] = $settings->calendarSteps;
         }
-        if (!empty($settings->expenseCategories)) {
+        if ($settings->expenseCategories !== null && $settings->expenseCategories !== []) {
             $result['expense_categories'] = $settings->expenseCategories;
         }
-        if (!empty($settings->salesCategories)) {
+        if ($settings->salesCategories !== null && $settings->salesCategories !== []) {
             $result['sales_categories'] = $settings->salesCategories;
         }
         if ($settings->unitLabel !== null) {

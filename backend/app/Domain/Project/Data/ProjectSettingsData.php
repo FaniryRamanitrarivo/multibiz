@@ -21,15 +21,15 @@ class ProjectSettingsData extends Data
 
         /** Calendar steps for a typical batch cycle */
         /** @var list<CalendarStepData> */
-        public array $calendarSteps = [],
+        public ?array $calendarSteps = null,
 
         /** Expense categories */
         /** @var list<CategoryItemData> */
-        public array $expenseCategories = [],
+        public ?array $expenseCategories = null,
 
         /** Sales categories */
         /** @var list<CategoryItemData> */
-        public array $salesCategories = [],
+        public ?array $salesCategories = null,
 
         /** Unit label (e.g., "poulets") */
         public ?string $unitLabel = null,
